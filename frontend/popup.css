@@ -1,0 +1,131 @@
+/* ============================================================================
+ *  "Get 10% Off Your Move" popup — senior-friendly, high-contrast, mobile-simple.
+ *  Large text, big tap targets, clear focus states. Colors come from :root
+ *  variables (popup.js overrides them from LEAD_CONFIG.BRAND).
+ * ========================================================================== */
+:root {
+  /* Official palette: Navy foundation, Orange action, Bone clarity, Gold accent. */
+  --lead-primary: #0D1A2D;              /* Ink Navy   — headings, foundation */
+  --lead-action:  #FF6A00;             /* Ember Orange — CTA button */
+  --lead-accent:  #D4A24C;             /* Antique Gold — subtle accent only */
+  --lead-success: #0D1A2D;             /* Ink Navy   — success text (on-palette) */
+  --lead-error:   #FF6A00;             /* Ember Orange — attention/error (on-palette) */
+  --lead-text:    #0D1A2D;             /* Ink Navy   — body copy */
+  --lead-muted:   rgba(13, 26, 45, 0.60); /* lightened navy — fine print */
+  --lead-card:    #FFFFFF;             /* card background (max clarity) */
+}
+
+/* Navy overlay behind the card */
+.lead-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 26, 45, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 2147483000;            /* sit above almost everything */
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.lead-overlay.lead-visible { opacity: 1; }
+
+/* The popup card */
+.lead-card {
+  position: relative;
+  background: var(--lead-card);
+  width: 100%;
+  max-width: 440px;
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  padding: 36px 28px 30px;
+  text-align: center;
+  transform: translateY(12px);
+  transition: transform 0.2s ease;
+}
+.lead-overlay.lead-visible .lead-card { transform: translateY(0); }
+
+/* Close (X) button — large, obvious, easy to hit */
+.lead-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 46px;
+  height: 46px;
+  border: none;
+  background: transparent;
+  color: var(--lead-muted);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.lead-close:hover,
+.lead-close:focus { background: #F7F7F2; color: var(--lead-text); outline: none; }
+
+/* Headline */
+.lead-title {
+  margin: 4px 0 0;
+  color: var(--lead-primary);
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: bold;
+}
+.lead-sub {
+  margin: 12px 0 0;
+  color: var(--lead-text);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+/* Form */
+.lead-form { margin-top: 22px; }
+.lead-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 16px;
+  font-size: 18px;
+  color: var(--lead-text);
+  border: 2px solid rgba(13, 26, 45, 0.25);
+  border-radius: 10px;
+  outline: none;
+}
+.lead-input::placeholder { color: rgba(13, 26, 45, 0.50); }
+.lead-input:focus { border-color: var(--lead-primary); }
+.lead-input.lead-invalid { border-color: var(--lead-error); }
+
+.lead-submit {
+  width: 100%;
+  margin-top: 14px;
+  padding: 17px 16px;
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--lead-primary);   /* Ink Navy text on Ember Orange — high contrast */
+  background: var(--lead-action);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.lead-submit:hover { filter: brightness(1.08); }
+.lead-submit:disabled { opacity: 0.6; cursor: default; }
+
+/* Messages */
+.lead-msg { margin-top: 16px; font-size: 18px; line-height: 1.5; display: none; }
+.lead-msg.lead-show { display: block; }
+.lead-error-msg  { color: var(--lead-error); }
+.lead-success-msg { color: var(--lead-success); font-weight: bold; }
+
+.lead-fine {
+  margin: 18px 0 0;
+  color: var(--lead-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .lead-card { padding: 30px 20px 24px; border-radius: 12px; }
+  .lead-title { font-size: 25px; }
+  .lead-sub { font-size: 17px; }
+}

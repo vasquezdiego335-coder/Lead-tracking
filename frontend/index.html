@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Move It Clear It — Demo</title>
+  <link rel="stylesheet" href="/popup.css" />
+  <style>
+    /* Minimal demo page styling — your real site replaces all of this. */
+    /* Demo page in the official palette: Navy foundation, Orange action, Bone clarity, Gold accent. */
+    body { font-family: Arial, Helvetica, sans-serif; color:#0D1A2D; background:#F7F7F2; margin:0; line-height:1.6; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 40px 20px 80px; }
+    h1, h2 { color:#0D1A2D; }
+    h1 { font-size:34px; }
+    p  { font-size:19px; }
+    /* Primary CTA = Ember Orange with navy text (high contrast). */
+    .btn { display:inline-block; background:#FF6A00; color:#0D1A2D; text-decoration:none;
+           padding:16px 28px; font-size:19px; font-weight:bold; border-radius:8px; margin:8px 8px 8px 0; }
+    /* Secondary = Ink Navy with bone text. */
+    .btn.alt { background:#0D1A2D; color:#F7F7F2; }
+    section { margin-top:40px; padding-top:24px; border-top:1px solid rgba(13,26,45,0.12); }
+    .stars { color:#D4A24C; }  /* Antique Gold accent */
+    .note { background:#FFFFFF; padding:16px 20px; border-radius:8px; font-size:16px; color:rgba(13,26,45,0.60); }
+  </style>
+</head>
+<!-- data-page="pricing" on a pricing page auto-fires the GA4 pricing_page_view event -->
+<body data-page="home">
+  <div class="wrap">
+    <h1>Move It Clear It</h1>
+    <p>Careful, friendly movers. Clear pricing. No surprises. The 10%-off popup
+       appears automatically when this page loads.</p>
+
+    <!-- These buttons are already tagged for GA4 tracking -->
+    <a class="btn" href="/book" data-ga-event="book_move_click">Book Your Move</a>
+    <a class="btn alt" href="tel:+15551234567" data-ga-event="call_text_click">Call / Text</a>
+
+    <section id="reviews">
+      <h2>What our customers say</h2>
+      <!-- A click anywhere in this reviews block fires reviews_click -->
+      <div data-ga-event="reviews_click" style="cursor:pointer;">
+        <p><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span> "Fast, careful, and kind. Best move we've had." — Linda R.</p>
+        <p><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span> "They handled everything. Worth every penny." — George M.</p>
+      </div>
+    </section>
+
+    <section>
+      <p class="note">
+        Demo controls: this popup shows once per visit. To see it again after
+        submitting or closing, open your browser dev tools &rarr; Application &rarr;
+        Local Storage and delete the <code>moveit_lead_*</code> keys, then reload.
+      </p>
+    </section>
+  </div>
+
+  <!-- Load order matters: config -> analytics -> popup -->
+  <script src="/config.js"></script>
+  <script src="/analytics.js"></script>
+  <script src="/popup.js"></script>
+</body>
+</html>

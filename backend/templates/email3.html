@@ -1,0 +1,81 @@
+<!-- Email 3 — "Your 10% discount is still active." Light urgency, not pushy. -->
+<div style="background-color:{{BRAND_BG}};margin:0;padding:0;width:100%;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{{BRAND_BG}};margin:0;padding:0;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background-color:{{BRAND_CARD}};border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+
+          <tr>
+            <td align="center" style="padding:28px 24px 8px 24px;">
+              <img src="{{LOGO_URL}}" alt="{{COMPANY_NAME}}" width="96" style="display:block;border:0;width:96px;max-width:96px;height:auto;" />
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:12px 32px 0 32px;">
+              <h1 style="margin:0;color:{{BRAND_PRIMARY}};font-size:29px;line-height:1.25;font-weight:bold;text-align:center;">
+                Your {{DISCOUNT_PERCENT}}% discount is still active
+              </h1>
+              <p style="margin:16px 0 0 0;color:{{BRAND_TEXT}};font-size:19px;line-height:1.6;text-align:center;">
+                We saved your spot. Your code is ready whenever you'd like to book.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:24px 32px 8px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{{BRAND_PRIMARY}};border:2px solid {{BRAND_ACCENT}};border-radius:10px;">
+                <tr>
+                  <td align="center" style="padding:22px 16px;">
+                    <div style="color:{{BRAND_BG}};font-size:16px;letter-spacing:1px;text-transform:uppercase;">Still yours</div>
+                    <div style="color:{{BRAND_ACCENT}};font-size:34px;font-weight:bold;letter-spacing:2px;margin-top:6px;">{{DISCOUNT_CODE}}</div>
+                    <div style="color:{{BRAND_BG}};font-size:17px;margin-top:6px;">{{DISCOUNT_PERCENT}}% off your move</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:16px 32px 0 32px;">
+              <p style="margin:0;color:{{BRAND_TEXT}};font-size:19px;line-height:1.6;">
+                Good dates fill up fast, especially on weekends and month-ends.
+                If a move is coming up, now is a great time to lock in your date
+                and your savings.
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding:28px 32px 8px 32px;">
+              <a href="{{BOOK_URL}}" style="background-color:{{BRAND_ACTION}};color:{{BRAND_PRIMARY}};display:inline-block;padding:18px 40px;font-size:20px;font-weight:bold;text-decoration:none;border-radius:8px;">
+                Claim My {{DISCOUNT_PERCENT}}% Off
+              </a>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding:6px 32px 24px 32px;">
+              <p style="margin:0;color:{{BRAND_TEXT}};font-size:18px;line-height:1.6;">
+                Questions? Call or text<br />
+                <a href="{{CALL_URL}}" style="color:{{BRAND_PRIMARY}};font-weight:bold;font-size:22px;text-decoration:none;">{{COMPANY_PHONE}}</a>
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 32px 28px 32px;border-top:1px solid rgba(13,26,45,0.12);">
+              <p style="margin:0;color:{{BRAND_MUTED}};font-size:14px;line-height:1.6;text-align:center;">
+                {{COMPANY_NAME}} &middot; {{COMPANY_ADDRESS}}<br />
+                &copy; {{YEAR}} {{COMPANY_NAME}}. All rights reserved.<br />
+                <a href="{{UNSUBSCRIBE_URL}}" style="color:{{BRAND_MUTED}};text-decoration:underline;">Unsubscribe</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+  {{TRACKING_PIXEL}}
+</div>

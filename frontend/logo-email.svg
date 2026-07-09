@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- We Move It. We Clear It. — official-palette (flat, no gradient) app mark -->
+  <rect width="512" height="512" rx="96" ry="96" fill="#0D1A2D"/>
+  <path d="M 175 108 L 355 256 L 175 404" fill="none" stroke="#FF6A00" stroke-width="72" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
