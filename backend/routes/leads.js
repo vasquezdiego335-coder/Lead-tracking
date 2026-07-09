@@ -84,7 +84,13 @@ router.post('/', async (req, res) => {
       discount_percent: Number(process.env.DISCOUNT_PERCENT || 10),
     });
   } catch (e) {
-    logger.error('lead insert failed', { msg: e.message });
+    logger.error('lead insert failed', {
+      msg: e.message,
+      code: e.code,
+      detail: e.detail,
+      hint: e.hint,
+      stack: e.stack,
+    });
     return res.status(500).json({ ok: false, error: 'server_error' });
   }
 });
