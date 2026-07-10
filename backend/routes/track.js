@@ -56,11 +56,18 @@ router.get('/unsubscribe', async (req, res) => {
   const { lid } = req.query;
   try {
     if (lid) {
-      await pool.query(
-        `UPDATE leads SET unsubscribed = TRUE WHERE id = $1`,
+      const { rowCount } = await pool.query(
+        `UPDATE leads SET unsubscribed = TRUE WHERE id = $1 AND unsubscribed = FALSE`,
         [lid]
       );
-      logger.info('lead unsubscribed', { leadId: lid });
+      // Log an 'unsubscribe' event only on the FIRST unsubscribe, so the weekly
+      // report can count unsubscribes-per-week without inflating on repeat clicks.
+      if (rowCount) {
+        await pool
+          .query(`INSERT INTO email_events (lead_id, event_type) VALUES ($1, 'unsubscribe')`, [lid])
+          .catch(() => {});
+        logger.info('lead unsubscribed', { leadId: lid });
+      }
     }
   } catch (err) {
     logger.error('unsubscribe failed', { msg: err.message });

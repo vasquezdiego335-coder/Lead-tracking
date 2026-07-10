@@ -10,10 +10,11 @@
   "scripts": {
     "start": "node server.js",
     "cron:weekly": "node cron/weekly-followup.js",
+    "report:weekly": "node cron/weekly-report.js",
     "db:init": "node scripts/init-db.js",
     "email:test": "node scripts/test-email.js",
     "smtp:test": "node scripts/test-email.js",
-    "check": "node --check server.js && node --check cron/weekly-followup.js"
+    "check": "node --check server.js && node --check cron/weekly-followup.js && node --check cron/weekly-report.js && node --check lib/report_data.js && node --check lib/report_embeds.js && node --check lib/report_insights.js && node --check lib/report_format.js && node --check lib/discord.js && node --check lib/sendgrid_stats.js"
   },
   "dependencies": {
     "@sendgrid/mail": "^8.1.3",
