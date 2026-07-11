@@ -41,6 +41,7 @@ function trackedUrl(leadId, stage, dest) {
 function renderEmail(stage, lead) {
   const base = baseUrl();
   const bookDest = process.env.BOOK_URL || 'https://your-site.com/book';
+  const siteDest = process.env.SITE_URL || 'https://moveitclearit.com';
 
   const tokens = {
     ...brand,
@@ -48,6 +49,8 @@ function renderEmail(stage, lead) {
     DISCOUNT_PERCENT: process.env.DISCOUNT_PERCENT || '10',
     // CTA that records a click then redirects to your booking page
     BOOK_URL:         trackedUrl(lead.id, stage, bookDest),
+    // Tracked website link — records the click (by lead + email stage) then 302s to the site
+    SITE_URL:         trackedUrl(lead.id, stage, siteDest),
     CALL_URL:         'tel:' + (brand.COMPANY_PHONE_RAW || ''),
     // 1x1 open-tracking pixel
     TRACKING_PIXEL:   `<img src="${base}/api/track/open?lid=${lead.id}&e=${stage}" width="1" height="1" alt="" style="display:block;border:0;height:1px;width:1px;" />`,
