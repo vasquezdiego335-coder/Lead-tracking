@@ -26,26 +26,20 @@ async function run() {
 
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
 
   try {
-    const { rows } = await pool.query(
-      `SELECT id, email, followup_stage
-         FROM leads
-        WHERE booked = FALSE
-          AND unsubscribed = FALSE
-          AND followup_stage < $1
-          AND (last_emailed_at IS NULL
-               OR last_emailed_at <= NOW() - ($2::int * INTERVAL '1 day'))
-        ORDER BY id`,
-      [MAX_STAGE, GAP_DAYS]
-    );
+    const rows = await dueLeads();
 
     logger.info('leads due for follow-up', { count: rows.length });
 
     for (const lead of rows) {
       const nextStage = Math.min((lead.followup_stage || 0) + 1, MAX_STAGE);
       const result = await sendStage(lead, nextStage);
+      // A duplicate (idempotent no-op) counts as sent; a suppressed lead is
+      // skipped (not a failure); a real send error is a failure.
       if (result.ok) sent += 1;
+      else if (result.skipped) skipped += 1;
       else failed += 1;
 
       // Small pause so we don't trip SMTP rate limits on large lists.
@@ -58,9 +52,42 @@ async function run() {
     logger.info('weekly follow-up cron DONE', {
       sent,
       failed,
+      skipped,
       ms: Date.now() - started,
     });
     await pool.end().catch(() => {});
+  }
+}
+
+// Leads due for the next drip email. Filters suppression in SQL (defense in
+// depth — campaign.js also guards); falls back to the base filter on a
+// pre-migration DB that lacks the suppression columns.
+async function dueLeads() {
+  const full = `SELECT id, email, followup_stage
+                  FROM leads
+                 WHERE booked = FALSE AND unsubscribed = FALSE
+                   AND suppressed = FALSE AND bounced = FALSE AND complained = FALSE
+                   AND followup_stage < $1
+                   AND (last_emailed_at IS NULL
+                        OR last_emailed_at <= NOW() - ($2::int * INTERVAL '1 day'))
+                 ORDER BY id`;
+  const base = `SELECT id, email, followup_stage
+                  FROM leads
+                 WHERE booked = FALSE AND unsubscribed = FALSE
+                   AND followup_stage < $1
+                   AND (last_emailed_at IS NULL
+                        OR last_emailed_at <= NOW() - ($2::int * INTERVAL '1 day'))
+                 ORDER BY id`;
+  try {
+    const { rows } = await pool.query(full, [MAX_STAGE, GAP_DAYS]);
+    return rows;
+  } catch (e) {
+    if (/column .* does not exist/i.test(e.message)) {
+      logger.warn('suppression columns missing — run npm run db:migrate', {});
+      const { rows } = await pool.query(base, [MAX_STAGE, GAP_DAYS]);
+      return rows;
+    }
+    throw e;
   }
 }
 

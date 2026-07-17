@@ -32,6 +32,14 @@ CREATE TABLE IF NOT EXISTS leads (
     last_emailed_at  TIMESTAMPTZ,
     unsubscribed     BOOLEAN        NOT NULL DEFAULT FALSE,
     booked_at        TIMESTAMPTZ,
+
+    -- suppression (bounce / complaint / do-not-contact) — see migrations/
+    bounced            BOOLEAN      NOT NULL DEFAULT FALSE,
+    complained         BOOLEAN      NOT NULL DEFAULT FALSE,
+    suppressed         BOOLEAN      NOT NULL DEFAULT FALSE,
+    suppression_reason TEXT,
+    suppressed_at      TIMESTAMPTZ,
+
     created_at       TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
     updated_at       TIMESTAMPTZ    NOT NULL DEFAULT NOW()
 );
@@ -58,6 +66,11 @@ CREATE TABLE IF NOT EXISTS email_events (
 
 CREATE INDEX IF NOT EXISTS email_events_lead_idx  ON email_events (lead_id);
 CREATE INDEX IF NOT EXISTS email_events_type_idx  ON email_events (event_type);
+
+-- Send idempotency: at most one 'sent' event per (lead, stage). campaign.js
+-- claims this row BEFORE sending, so a double cron run can't double-send.
+CREATE UNIQUE INDEX IF NOT EXISTS email_events_sent_uidx
+    ON email_events (lead_id, email_number) WHERE event_type = 'sent';
 
 -- ---------------------------------------------------------------------------
 --  keep updated_at fresh on any UPDATE

@@ -11,6 +11,37 @@ const router = express.Router();
 
 const { pool } = require('../db');
 const logger = require('../lib/logger');
+const config = require('../lib/config');
+const { verify } = require('../lib/unsub-token');
+
+// Resolve the lead id from a request: prefer the signed token (?t=), fall back
+// to the legacy raw id (?lid=) ONLY when explicitly allowed (default off), since
+// raw sequential ids let anyone unsubscribe anyone.
+function resolveUnsubLead(req) {
+  const t = req.query.t || (req.body && req.body.t);
+  if (t) return verify(t);
+  const allowLegacy = /^(1|true|yes|on)$/i.test(String(process.env.UNSUB_ALLOW_LEGACY || ''));
+  if (allowLegacy && req.query.lid) {
+    const n = Number(req.query.lid);
+    return Number.isInteger(n) && n > 0 ? n : null;
+  }
+  return null;
+}
+
+// Mark a lead unsubscribed + suppressed; log the event once. Idempotent.
+async function doUnsubscribe(leadId) {
+  const { rowCount } = await pool.query(
+    `UPDATE leads SET unsubscribed = TRUE WHERE id = $1 AND unsubscribed = FALSE`,
+    [leadId]
+  );
+  if (rowCount) {
+    await pool
+      .query(`INSERT INTO email_events (lead_id, event_type) VALUES ($1, 'unsubscribe')`, [leadId])
+      .catch(() => {});
+    logger.info('lead unsubscribed', { leadId });
+  }
+  return rowCount > 0;
+}
 
 // Transparent 1x1 GIF.
 const PIXEL = Buffer.from(
@@ -52,23 +83,12 @@ router.get('/click', async (req, res) => {
   res.redirect(302, safeRedirect(u));
 });
 
+// Human unsubscribe (click in the email footer). Verifies the signed token.
 router.get('/unsubscribe', async (req, res) => {
-  const { lid } = req.query;
+  const leadId = resolveUnsubLead(req);
   try {
-    if (lid) {
-      const { rowCount } = await pool.query(
-        `UPDATE leads SET unsubscribed = TRUE WHERE id = $1 AND unsubscribed = FALSE`,
-        [lid]
-      );
-      // Log an 'unsubscribe' event only on the FIRST unsubscribe, so the weekly
-      // report can count unsubscribes-per-week without inflating on repeat clicks.
-      if (rowCount) {
-        await pool
-          .query(`INSERT INTO email_events (lead_id, event_type) VALUES ($1, 'unsubscribe')`, [lid])
-          .catch(() => {});
-        logger.info('lead unsubscribed', { leadId: lid });
-      }
-    }
+    if (leadId) await doUnsubscribe(leadId);
+    else logger.info('unsubscribe: no valid token', {});
   } catch (err) {
     logger.error('unsubscribe failed', { msg: err.message });
   }
@@ -81,13 +101,25 @@ router.get('/unsubscribe', async (req, res) => {
 </body></html>`);
 });
 
+// RFC 8058 one-click unsubscribe: Gmail/Apple POST here directly (no page load).
+// Must return 2xx and require no confirmation. Body may carry the token too.
+router.post('/unsubscribe', async (req, res) => {
+  const leadId = resolveUnsubLead(req);
+  try {
+    if (leadId) await doUnsubscribe(leadId);
+  } catch (err) {
+    logger.error('one-click unsubscribe failed', { msg: err.message });
+  }
+  res.status(200).json({ ok: true });
+});
+
 // Only allow http/https redirects to prevent an open-redirect vulnerability.
 function safeRedirect(u) {
   try {
     const url = new URL(u);
     if (url.protocol === 'http:' || url.protocol === 'https:') return url.toString();
   } catch (_) { /* fall through */ }
-  return process.env.BOOK_URL || 'https://your-site.com';
+  return config.BOOK_URL || config.SITE_URL;
 }
 
 module.exports = router;

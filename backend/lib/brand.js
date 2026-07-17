@@ -4,12 +4,17 @@
 //  in your real palette and logo URL when ready.
 // ============================================================================
 
+const config = require('./config');
+
 module.exports = {
-  // --- Company details -------------------------------------------------------
-  COMPANY_NAME:      process.env.COMPANY_NAME      || 'We Move It. We Clear It.',
-  COMPANY_PHONE:     process.env.COMPANY_PHONE     || '(555) 123-4567',   // shown to readers
-  COMPANY_PHONE_RAW: process.env.COMPANY_PHONE_RAW || '+15551234567',     // used in tel: links
-  COMPANY_ADDRESS:   process.env.COMPANY_ADDRESS   || 'Your City, ST',
+  // --- Company details (single source of truth = lib/config.js) --------------
+  //  Brand name is the VERIFIED public name — never the retired
+  //  "We Move It. We Clear It." slogan. Postal address is env-only (may be
+  //  empty until the owner supplies a real CAN-SPAM address).
+  COMPANY_NAME:      config.BRAND_NAME,
+  COMPANY_PHONE:     config.PHONE_DISPLAY,     // shown to readers
+  COMPANY_PHONE_RAW: config.PHONE_RAW,         // used in tel: links
+  COMPANY_ADDRESS:   config.POSTAL_ADDRESS,    // '' when unset — footer omits it
 
   // --- Logo ------------------------------------------------------------------
   // Must be a full public https URL to a PNG (email clients can't load local

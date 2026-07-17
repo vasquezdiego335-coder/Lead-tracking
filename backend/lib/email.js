@@ -8,6 +8,7 @@
 
 const sgMail = require('@sendgrid/mail');
 const logger = require('./logger');
+const config = require('./config');
 
 if (process.env.SENDGRID_API_KEY) {
   sgMail.setApiKey(process.env.SENDGRID_API_KEY);
@@ -37,17 +38,26 @@ function htmlToText(html = '') {
 
 /**
  * Send one email via SendGrid.
- * @param {{to:string, subject:string, html:string, text?:string, replyTo?:string}} opts
+ * @param {{to:string, subject:string, html:string, text?:string, replyTo?:string,
+ *          listUnsubscribeUrl?:string, categories?:string[], headers?:object}} opts
  * @returns {Promise<{messageId?:string, statusCode?:number}>}
  */
-async function sendEmail({ to, subject, html, text, replyTo }) {
+async function sendEmail({ to, subject, html, text, replyTo, listUnsubscribeUrl, categories, headers }) {
   if (!to) throw new Error('sendEmail: missing "to"');
   if (!subject) throw new Error('sendEmail: missing "subject"');
 
-  const from = parseSender(
-    process.env.MAIL_FROM || 'We Move It. We Clear It. <hello@moveitclearit.com>'
-  );
-  const reply = replyTo || process.env.MAIL_REPLY_TO;
+  // From MUST be on the authenticated domain. Default routes through central
+  // config (brand name — NEVER the retired "We Move It. We Clear It." slogan).
+  const from = parseSender(process.env.MAIL_FROM || config.FROM);
+  const reply = replyTo || config.REPLY_TO;
+
+  // RFC 8058 one-click unsubscribe: List-Unsubscribe + List-Unsubscribe-Post let
+  // Gmail/Apple show a native Unsubscribe button and POST to our endpoint.
+  const extraHeaders = { ...(headers || {}) };
+  if (listUnsubscribeUrl) {
+    extraHeaders['List-Unsubscribe'] = `<${listUnsubscribeUrl}>`;
+    extraHeaders['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+  }
 
   const msg = {
     to,
@@ -56,6 +66,8 @@ async function sendEmail({ to, subject, html, text, replyTo }) {
     html,
     text: text || htmlToText(html),
     ...(reply ? { replyTo: reply } : {}),
+    ...(Object.keys(extraHeaders).length ? { headers: extraHeaders } : {}),
+    ...(Array.isArray(categories) && categories.length ? { categories } : {}),
     // This app runs its OWN open/click tracking (pixel + /api/track/click),
     // so turn SendGrid's off to avoid double-wrapping links.
     trackingSettings: {

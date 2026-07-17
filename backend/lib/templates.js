@@ -8,6 +8,8 @@
 const fs = require('fs');
 const path = require('path');
 const brand = require('./brand');
+const config = require('./config');
+const { sign } = require('./unsub-token');
 
 const TEMPLATE_DIR = path.join(__dirname, '..', 'templates');
 const cache = {};
@@ -21,7 +23,12 @@ function loadTemplate(stage) {
 
 function baseUrl() {
   // Public URL of THIS backend (for open pixel + click redirects + unsubscribe).
-  return (process.env.PUBLIC_BASE_URL || 'https://your-backend.up.railway.app').replace(/\/+$/, '');
+  return config.PUBLIC_BASE_URL || (process.env.PUBLIC_BASE_URL || 'https://your-backend.up.railway.app').replace(/\/+$/, '');
+}
+
+// Signed one-click unsubscribe URL for a lead (HMAC token, not a guessable id).
+function unsubscribeUrl(leadId) {
+  return `${baseUrl()}/api/track/unsubscribe?t=${encodeURIComponent(sign(leadId))}`;
 }
 
 // Wrap a destination URL in the click tracker so we record the click, then 302.
@@ -40,21 +47,28 @@ function trackedUrl(leadId, stage, dest) {
  */
 function renderEmail(stage, lead) {
   const base = baseUrl();
-  const bookDest = process.env.BOOK_URL || 'https://your-site.com/book';
-  const siteDest = process.env.SITE_URL || 'https://moveitclearit.com';
+  const bookDest = config.BOOK_URL;
+  const siteDest = config.SITE_URL;
+
+  // Only render a VALID discount; an expired/disabled offer resolves to empty
+  // so a phantom "MOVE10" can never ship (campaign.js also skips the stage-1
+  // discount email when the offer isn't valid).
+  const discount = config.discountForRender();
 
   const tokens = {
     ...brand,
-    DISCOUNT_CODE:    process.env.DISCOUNT_CODE    || 'MOVE10',
-    DISCOUNT_PERCENT: process.env.DISCOUNT_PERCENT || '10',
+    COMPANY_ADDRESS:  config.POSTAL_ADDRESS,   // '' when unset — footer omits it
+    DISCOUNT_CODE:    discount ? discount.code : '',
+    DISCOUNT_PERCENT: discount ? String(discount.percent) : '',
     // CTA that records a click then redirects to your booking page
     BOOK_URL:         trackedUrl(lead.id, stage, bookDest),
     // Tracked website link — records the click (by lead + email stage) then 302s to the site
     SITE_URL:         trackedUrl(lead.id, stage, siteDest),
-    CALL_URL:         'tel:' + (brand.COMPANY_PHONE_RAW || ''),
+    CALL_URL:         'tel:' + (config.PHONE_RAW || ''),
+    SUPPORT_EMAIL:    config.SUPPORT_EMAIL,
     // 1x1 open-tracking pixel
     TRACKING_PIXEL:   `<img src="${base}/api/track/open?lid=${lead.id}&e=${stage}" width="1" height="1" alt="" style="display:block;border:0;height:1px;width:1px;" />`,
-    UNSUBSCRIBE_URL:  `${base}/api/track/unsubscribe?lid=${lead.id}`,
+    UNSUBSCRIBE_URL:  unsubscribeUrl(lead.id),
     YEAR:             String(new Date().getFullYear()),
   };
 
@@ -65,4 +79,4 @@ function renderEmail(stage, lead) {
   return html;
 }
 
-module.exports = { renderEmail };
+module.exports = { renderEmail, unsubscribeUrl };

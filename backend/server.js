@@ -14,17 +14,25 @@ const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 
 const logger = require('./lib/logger');
+const config = require('./lib/config');
 const { pool } = require('./db');
 const leadsRouter = require('./routes/leads');
 const trackRouter = require('./routes/track');
 const adminRouter = require('./routes/admin');
+const webhooksRouter = require('./routes/webhooks');
 
 const app = express();
 
 // Railway runs behind a proxy — required for correct client IPs + rate limiting.
 app.set('trust proxy', 1);
 
+// Webhooks need the RAW body for signature verification, so mount them BEFORE
+// the JSON parser (SendGrid signs the exact bytes it posts).
+app.use('/api/webhooks', express.raw({ type: '*/*', limit: '2mb' }), webhooksRouter);
+
 app.use(express.json({ limit: '32kb' }));
+// Parse urlencoded bodies for RFC 8058 one-click List-Unsubscribe-Post.
+app.use(express.urlencoded({ extended: false, limit: '16kb' }));
 
 // --- CORS: only allow your Vercel site(s) to POST -------------------------
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
@@ -60,7 +68,9 @@ const leadLimiter = rateLimit({
 app.get('/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'moving-leads-backend' });
+    // Surface unset critical config (CAN-SPAM / deliverability blockers) so a
+    // deploy check catches them without exposing any secret values.
+    res.json({ ok: true, service: 'moving-leads-backend', warnings: config.configWarnings() });
   } catch (e) {
     logger.error('health check db fail', { msg: e.message });
     res.status(500).json({ ok: false });
